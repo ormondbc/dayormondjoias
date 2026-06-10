@@ -1,0 +1,6 @@
+{
+  "name": "Day Ormond ERP",
+  "description": "Sistema avançado de precificação, gestão de estoque e catálogos para joalherias Day Ormond.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

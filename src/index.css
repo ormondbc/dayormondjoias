@@ -1,0 +1,22 @@
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&family=Playfair+Display:ital,wght@0,400;0,600;0,700;1,400&display=swap');
+@import "tailwindcss";
+
+@theme {
+  --font-sans: "Inter", ui-sans-serif, system-ui, sans-serif;
+  --font-serif: "Playfair Display", ui-serif, Georgia, Cambria, "Times New Roman", Times, serif;
+
+  /* Custom brand colors replacing stone scale for warmth */
+  --color-stone-50: #efeae5;
+  --color-stone-100: #e2d7ce;
+  --color-stone-200: #d6c6bc;
+  --color-stone-800: #7b5844;
+  --color-stone-900: #60412e;
+
+  --color-amber-600: #8c634c;
+  --color-amber-700: #60412e;
+}
+
+body {
+  @apply bg-stone-50 text-stone-900;
+}
+

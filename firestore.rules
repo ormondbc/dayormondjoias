@@ -1,0 +1,105 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /{document=**} { allow read, write: if false; }
+
+    function isValidId(id) { return id is string && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$'); }
+    function incoming() { return request.resource.data; }
+    function existing() { return resource.data; }
+    function isSignedIn() { return request.auth != null; }
+
+    function isValidProduct(data, userId) {
+      return data.keys().hasAll(['id', 'name', 'userId']) &&
+             data.id is string && data.id.size() <= 128 &&
+             data.name is string && data.name.size() <= 200 &&
+             data.userId == userId &&
+             data.userId == request.auth.uid &&
+             (data.get('sku', '') is string) &&
+             (data.get('categoryId', '') is string) &&
+             (data.get('rawCost', 0) is number) &&
+             (data.get('operationCost', 0) is number) &&
+             (data.get('stock', 0) is number) &&
+             (data.get('customMarkupPercentage', null) is number || data.get('customMarkupPercentage', null) == null) &&
+             (data.get('createdAt', '') is string) &&
+             (data.get('syncedWithEcommerce', false) is bool);
+    }
+
+    function isValidPricingRule(data, userId) {
+      return data.keys().hasAll(['id', 'name', 'userId']) &&
+             data.id is string && data.id.size() <= 128 &&
+             data.name is string && data.name.size() <= 100 &&
+             data.userId == userId &&
+             data.userId == request.auth.uid &&
+             (data.get('markupPercentage', 0) is number) &&
+             (data.get('taxPercentage', 0) is number);
+    }
+
+    function isValidIntegrationSettings(data, userId) {
+      return data.keys().hasAll(['userId']) &&
+             data.userId == userId &&
+             data.userId == request.auth.uid &&
+             (data.get('platform', '') is string || data.platform == null) &&
+             (data.get('apiKey', '') is string) &&
+             (data.get('storeUrl', '') is string) &&
+             (data.get('autoSync', false) is bool);
+    }
+
+    function isValidCustomer(data, userId) {
+      return data.keys().hasAll(['id', 'name', 'phone']) &&
+             data.id is string && data.id.size() <= 128 &&
+             data.name is string && data.name.size() <= 200 &&
+             data.phone is string && data.phone.size() <= 50 &&
+             (data.get('address', '') is string) &&
+             (data.get('workplace', '') is string) &&
+             (data.get('email', '') is string);
+    }
+
+    function isValidSale(data, userId) {
+      return data.keys().hasAll(['id', 'customerId', 'items', 'totalBasePrice', 'totalDiscount', 'finalTotal', 'date', 'status']) &&
+             data.id is string && data.id.size() <= 128 &&
+             data.customerId is string && data.customerId.size() <= 128 &&
+             data.items is list && data.items.size() <= 100 &&
+             data.totalBasePrice is number &&
+             data.totalDiscount is number &&
+             data.finalTotal is number &&
+             data.date is string &&
+             data.status is string &&
+             (data.get('paymentMethod', '') is string);
+    }
+
+    match /users/{userId}/products/{productId} {
+      allow read: if isSignedIn() && userId == request.auth.uid;
+      allow create: if isSignedIn() && userId == request.auth.uid && isValidId(productId) && isValidProduct(incoming(), userId);
+      allow update: if isSignedIn() && userId == request.auth.uid && isValidId(productId) && isValidProduct(incoming(), userId) && incoming().userId == existing().userId;
+      allow delete: if isSignedIn() && userId == request.auth.uid && isValidId(productId);
+    }
+
+    match /users/{userId}/pricingRules/{ruleId} {
+      allow read: if isSignedIn() && userId == request.auth.uid;
+      allow create: if isSignedIn() && userId == request.auth.uid && isValidId(ruleId) && isValidPricingRule(incoming(), userId);
+      allow update: if isSignedIn() && userId == request.auth.uid && isValidId(ruleId) && isValidPricingRule(incoming(), userId) && incoming().userId == existing().userId;
+      allow delete: if isSignedIn() && userId == request.auth.uid && isValidId(ruleId);
+    }
+
+    match /users/{userId}/integrations/{integrationId} {
+      allow read: if isSignedIn() && userId == request.auth.uid;
+      allow create: if isSignedIn() && userId == request.auth.uid && isValidId(integrationId) && isValidIntegrationSettings(incoming(), userId);
+      allow update: if isSignedIn() && userId == request.auth.uid && isValidId(integrationId) && isValidIntegrationSettings(incoming(), userId) && incoming().userId == existing().userId;
+      allow delete: if isSignedIn() && userId == request.auth.uid && isValidId(integrationId);
+    }
+
+    match /users/{userId}/customers/{customerId} {
+      allow read: if isSignedIn() && userId == request.auth.uid;
+      allow create: if isSignedIn() && userId == request.auth.uid && isValidId(customerId) && isValidCustomer(incoming(), userId);
+      allow update: if isSignedIn() && userId == request.auth.uid && isValidId(customerId) && isValidCustomer(incoming(), userId);
+      allow delete: if isSignedIn() && userId == request.auth.uid && isValidId(customerId);
+    }
+
+    match /users/{userId}/sales/{saleId} {
+      allow read: if isSignedIn() && userId == request.auth.uid;
+      allow create: if isSignedIn() && userId == request.auth.uid && isValidId(saleId) && isValidSale(incoming(), userId);
+      allow update: if isSignedIn() && userId == request.auth.uid && isValidId(saleId) && isValidSale(incoming(), userId);
+      allow delete: if isSignedIn() && userId == request.auth.uid && isValidId(saleId);
+    }
+  }
+}
